@@ -11,6 +11,9 @@
  */
 package org.rosterleague.common;
 
+import org.rosterleague.entities.Match;
+
+import java.util.Collection;
 import java.util.List;
 
 
@@ -64,4 +67,16 @@ public interface Request {
     void removeTeam(String teamId);
 
     void clearAllEntities();
+
+    void addMatchToLeague(MatchDetails matchDetails);
+
+    List<MatchDetails> getMatchesOfLeague(String leagueId);
+
+    List<MatchDetails> getMatchesOfTeam(String teamId);
+
+    Integer getPointsForTeam(String teamId);
+
+    List<RankingEntryDetails> getRankingsForLeague(String leagueId);
+
+    void removeMatch(String matchId);
 }

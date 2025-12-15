@@ -6,10 +6,7 @@ import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.*;
 import jakarta.servlet.annotation.*;
-import org.rosterleague.common.LeagueDetails;
-import org.rosterleague.common.PlayerDetails;
-import org.rosterleague.common.Request;
-import org.rosterleague.common.TeamDetails;
+import org.rosterleague.common.*;
 
 @WebServlet(name = "mainServlet", value = "/")
 public class MainServlet extends HttpServlet {
@@ -165,6 +162,15 @@ public class MainServlet extends HttpServlet {
             ejbRequest.addPlayer("P9", "T6");
             ejbRequest.addPlayer("P7", "T5");
 
+            ejbRequest.addMatchToLeague(new MatchDetails("M1", 3, 2, "T1", "T2", "L1"));
+            ejbRequest.addMatchToLeague(new MatchDetails("M2", 1, 4, "T2", "T5", "L1"));
+            ejbRequest.addMatchToLeague(new MatchDetails("M3", 1, 0, "T5", "T1", "L1"));
+            ejbRequest.addMatchToLeague(new MatchDetails("M4", 1, 1, "T2", "T1", "L1"));
+            ejbRequest.addMatchToLeague(new MatchDetails("M5", 1, 1, "T1", "T5", "L1"));
+            ejbRequest.addMatchToLeague(new MatchDetails("M6", 3, 0, "T5", "T2", "L1"));
+
+            ejbRequest.addMatchToLeague(new MatchDetails("M7", 3, 1, "T6", "T8", "L3"));
+
         } catch (Exception ex) {
             printer.println("Caught an exception: " + ex.getClass() + " : " + ex.getMessage());
             ex.printStackTrace(printer);
@@ -176,6 +182,7 @@ public class MainServlet extends HttpServlet {
             List<PlayerDetails> playerList;
             List<TeamDetails> teamList;
             List<LeagueDetails> leagueList;
+            List<MatchDetails> matchList;
 
             printer.println("List all players in team T2: ");
             playerList = ejbRequest.getPlayersOfTeam("T2");
@@ -195,6 +202,16 @@ public class MainServlet extends HttpServlet {
             printer.println("List the leagues of player P28: ");
             leagueList = ejbRequest.getLeaguesOfPlayer("P28");
             printDetailsList(leagueList);
+            printer.println();
+
+            printer.println("List all matches in league L1: ");
+            matchList = ejbRequest.getMatchesOfLeague("L1");
+            printDetailsList(matchList);
+            printer.println();
+
+            printer.println("List all matches of team T5: ");
+            matchList = ejbRequest.getMatchesOfTeam("T5");
+            printDetailsList(matchList);
             printer.println();
 
         } catch (Exception ex) {
@@ -231,6 +248,11 @@ public class MainServlet extends HttpServlet {
             printer.println("List all teams in league L3: ");
             teamList = ejbRequest.getTeamsOfLeague("L3");
             printDetailsList(teamList);
+            printer.println();
+
+            printer.println("Rankings for league L1: ");
+            List<RankingEntryDetails> rankingList = ejbRequest.getRankingsForLeague("L1");
+            printDetailsList(rankingList);
             printer.println();
 
             printer.println("List all players: ");
@@ -296,6 +318,10 @@ public class MainServlet extends HttpServlet {
 
     private void removeInfo() {
         try {
+            printer.println("Removing match M5.");
+            ejbRequest.removeMatch("M5"); // We don't want to talk about match 5
+            printer.println();
+
             printer.println("Removing team T6. ");
             ejbRequest.removeTeam("T6");
             printer.println();
