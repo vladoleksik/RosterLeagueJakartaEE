@@ -13,6 +13,7 @@ package org.rosterleague.entities;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Collection;
 
 import jakarta.persistence.CascadeType;
@@ -31,7 +32,18 @@ public abstract class League implements Serializable {
     protected String name;
     protected String sport;
     protected Collection<Team> teams;
-        
+
+    private Collection<Match> matches = new ArrayList<>();
+
+    @OneToMany(mappedBy = "league", orphanRemoval = true)
+    public Collection<Match> getMatches() {
+        return matches;
+    }
+
+    public void setMatches(Collection<Match> matches) {
+        this.matches = matches;
+    }
+
     @Id
     public String getId() {
         return id;
@@ -72,6 +84,14 @@ public abstract class League implements Serializable {
     
     public void dropTeam(Team team) {
         this.getTeams().remove(team);
+    }
+
+    public void addMatch(Match match) {
+        this.getMatches().add(match);
+    }
+
+    public void dropMatch(Match match) {
+        this.getMatches().remove(match);
     }
     
 }

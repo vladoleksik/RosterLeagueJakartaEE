@@ -13,15 +13,10 @@ package org.rosterleague.entities;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Collection;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 
 @Entity
@@ -34,7 +29,10 @@ public class Team implements Serializable {
     private String city;
     private Collection<Player> players;
     private League league;
-    
+
+    private Collection<Match> homeMatches = new ArrayList<>();
+    private Collection<Match> awayMatches = new ArrayList<>();
+
     /** Creates a new instance of Team */
     public Team() {
     }
@@ -93,6 +91,24 @@ public class Team implements Serializable {
     public void setLeague(League league) {
         this.league = league;
     }
+
+    @OneToMany(mappedBy = "hostTeam", orphanRemoval = true)
+    public Collection<Match> getHomeMatches() {
+        return homeMatches;
+    }
+
+    public void setHomeMatches(Collection<Match> matches) {
+        this.homeMatches = matches;
+    }
+
+    @OneToMany(mappedBy = "guestTeam", orphanRemoval = true)
+    public Collection<Match> getAwayMatches() {
+        return awayMatches;
+    }
+
+    public void setAwayMatches(Collection<Match> matches) {
+        this.awayMatches = matches;
+    }
     
     public void addPlayer(Player player) {
         this.getPlayers().add(player);
@@ -100,5 +116,21 @@ public class Team implements Serializable {
     
     public void dropPlayer(Player player) {
         this.getPlayers().remove(player);
+    }
+
+    public void addHomeMatch(Match match) {
+        this.getHomeMatches().add(match);
+    }
+
+    public void dropHomeMatch(Match match) {
+        this.getHomeMatches().remove(match);
+    }
+
+    public void addAwayMatch(Match match) {
+        this.getAwayMatches().add(match);
+    }
+
+    public void dropAwayMatch(Match match) {
+        this.getAwayMatches().remove(match);
     }
 }

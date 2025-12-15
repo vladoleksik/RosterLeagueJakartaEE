@@ -512,6 +512,7 @@ public class RequestBean implements Request, Serializable {
 
     @Override
     public void clearAllEntities() {
+        em.createQuery("DELETE FROM Match").executeUpdate();
         em.createQuery("DELETE FROM Player").executeUpdate();
         em.createQuery("DELETE FROM Team").executeUpdate();
         em.createQuery("DELETE FROM League").executeUpdate();
@@ -524,5 +525,141 @@ public class RequestBean implements Request, Serializable {
             detailsList.add(playerDetails);
         }
         return detailsList;
+    }
+
+    @Override
+    public void addMatchToLeague(MatchDetails matchDetails) {
+        logger.info("addMatchToLeague");
+        try {
+            League league = em.find(League.class, matchDetails.getLeagueId());
+            Team homeTeam = em.find(Team.class, matchDetails.getHostTeamId());
+            Team awayTeam = em.find(Team.class, matchDetails.getGuestTeamId());
+            if (homeTeam.getLeague().getId() != league.getId() || awayTeam.getLeague().getId() != league.getId()) {
+                throw new EJBException("One or both teams do not belong to the specified league.");
+            }
+            Match match = new Match(matchDetails.getId(), matchDetails.getHostsScore(), matchDetails.getGuestsScore(),
+                    homeTeam, awayTeam, league);
+            em.persist(match);
+            league.addMatch(match);
+            homeTeam.addHomeMatch(match);
+            awayTeam.addAwayMatch(match);
+        } catch (Exception ex) {
+            throw new EJBException(ex);
+        }
+    }
+
+    @Override
+    public List<MatchDetails> getMatchesOfLeague(String leagueId) {
+        logger.info("getMatchesOfLeague");
+        Collection<Match> matches;
+        try {
+            League league = em.find(League.class, leagueId);
+            matches = league.getMatches();
+        } catch (Exception ex) {
+            throw new EJBException(ex);
+        }
+        return matches.stream().map(
+                match -> new MatchDetails(
+                        match.getId(),
+                        match.getHostsScore(),
+                        match.getGuestsScore(),
+                        match.getHostTeam().getId(),
+                        match.getGuestTeam().getId(),
+                        match.getLeague().getId(),
+                        match.getHostTeam().getName(),
+                        match.getGuestTeam().getName()
+                )
+        ).toList();
+    }
+
+    @Override
+    public List<MatchDetails> getMatchesOfTeam(String teamId) {
+        logger.info("getMatchesOfTeam");
+        Collection<Match> matches = new ArrayList<>();
+        try {
+            Team team = em.find(Team.class, teamId);
+            matches.addAll(team.getHomeMatches());
+            matches.addAll(team.getAwayMatches());
+        } catch (Exception ex) {
+            throw new EJBException(ex);
+        }
+        return matches.stream().map(
+                match -> new MatchDetails(
+                        match.getId(),
+                        match.getHostsScore(),
+                        match.getGuestsScore(),
+                        match.getHostTeam().getId(),
+                        match.getGuestTeam().getId(),
+                        match.getLeague().getId(),
+                        match.getHostTeam().getName(),
+                        match.getGuestTeam().getName()
+                )
+        ).toList();
+    }
+
+    @Override
+    public Integer getPointsForTeam(String teamId) {
+        logger.info("getPointsForTeam");
+        Integer points = 0;
+        try {
+            Team team = em.find(Team.class, teamId);
+            for(Match match : team.getHomeMatches()) {
+                if(match.getHostsScore() > match.getGuestsScore()) {
+                    points += 3;
+                } else if(match.getHostsScore().equals(match.getGuestsScore())) {
+                    points += 1;
+                }
+            }
+            for(Match match : team.getAwayMatches()) {
+                if(match.getGuestsScore() > match.getHostsScore()) {
+                    points += 3;
+                } else if(match.getGuestsScore().equals(match.getHostsScore())) {
+                    points += 1;
+                }
+            }
+        } catch (Exception ex) {
+            throw new EJBException(ex);
+        }
+        return points;
+    }
+
+    @Override
+    public List<RankingEntryDetails> getRankingsForLeague(String leagueId) {
+        logger.info("getRankingsForLeague");
+        List<RankingEntryDetails> rankingDetailsList = new ArrayList<>();
+        try {
+            League league = em.find(League.class, leagueId);
+            rankingDetailsList = league.getTeams().stream().map(
+                    team -> new RankingEntryDetails(
+                            team.getId(),
+                            team.getName(),
+                            getPointsForTeam(team.getId()),
+                            team.getPlayers().stream().map(
+                                    player -> new PlayerDetails(
+                                            player.getId(),
+                                            player.getName(),
+                                            player.getPosition(),
+                                            player.getSalary()
+                                    )
+                            ).toList()
+                    )
+            ).sorted(
+                    (re1, re2) -> Integer.compare(re2.getTotalPoints(), re1.getTotalPoints())
+            ).toList();
+        } catch (Exception ex) {
+            throw new EJBException(ex);
+        }
+        return rankingDetailsList;
+    }
+
+    @Override
+    public void removeMatch(String matchId) {
+        logger.info("removeMatch");
+        try {
+            Match match = em.find(Match.class, matchId);
+            em.remove(match);
+        } catch (Exception ex) {
+            throw new EJBException(ex);
+        }
     }
 }
